@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="抽卡对决">
+<meta name="theme-color" content="#0f0f23">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%231a1a2e' width='100' height='100' rx='20'/><text x='50' y='62' text-anchor='middle' font-size='40' fill='%23ffd700'>?</text></svg>">
+<link rel="manifest" href="manifest.json">
+<title>抽卡对决</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0f0f23;--gold:#ffd700;--red:#ff4757;--blue:#3742fa;--purple1:#667eea;--purple2:#764ba2;--card-bg:#1a1a3e;--card-bg2:#2d2b55}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Helvetica Neue',sans-serif;background:var(--bg);color:#fff;touch-action:manipulation}
+.page{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;transition:opacity .3s,transform .3s;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:env(safe-area-inset-top) 20px calc(env(safe-area-inset-bottom) + 20px)}
+.page.hidden{opacity:0;pointer-events:none;transform:translateX(30px)}
+
+/* Particles */
+.particles{position:fixed;inset:0;pointer-events:none;z-index:0}
+.particle{position:absolute;border-radius:50%;background:var(--purple1);opacity:.1;animation:pfloat 6s ease-in-out infinite alternate}
+.particle:nth-child(1){width:8px;height:8px;top:15%;left:10%;animation-duration:5s}
+.particle:nth-child(2){width:12px;height:12px;top:25%;right:15%;animation-duration:7s;animation-delay:1s}
+.particle:nth-child(3){width:6px;height:6px;top:55%;left:20%;animation-duration:6s;animation-delay:.5s}
+.particle:nth-child(4){width:10px;height:10px;top:70%;right:25%;animation-duration:8s;animation-delay:2s}
+.particle:nth-child(5){width:7px;height:7px;top:40%;left:70%;animation-duration:5.5s;animation-delay:1.5s}
+.particle:nth-child(6){width:9px;height:9px;top:85%;left:50%;animation-duration:6.5s;animation-delay:.8s}
+@keyframes pfloat{0%{transform:translateY(0) scale(1);opacity:.05}100%{transform:translateY(-40px) scale(1.3);opacity:.2}}
+
+/* Buttons */
+.btn{border:none;border-radius:25px;padding:14px 32px;font-size:16px;font-weight:700;color:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s;-webkit-appearance:none;position:relative;overflow:hidden}
+.btn:active{transform:scale(.96)}
+.btn-primary{background:linear-gradient(135deg,var(--purple1),var(--purple2));box-shadow:0 4px 15px rgba(102,126,234,.35)}
+.btn-danger{background:linear-gradient(135deg,var(--red),#ff6b81);box-shadow:0 4px 15px rgba(255,71,87,.3)}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#ffaa00);color:var(--card-bg);box-shadow:0 4px 15px rgba(255,215,0,.35)}
+.btn-ghost{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.6)}
+.btn-secondary{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn-full{width:100%}
+
+/* ===== HOME PAGE ===== */
+#home{justify-content:center;gap:20px}
+.title-section{text-align:center;opacity:0;transform:translateY(20px);transition:all .6s ease}
+.title-section.show{opacity:1;transform:translateY(0)}
+.title-main{font-size:36px;font-weight:900;background:linear-gradient(180deg,var(--gold),#ff8800);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:8px}
+.title-sub{display:block;font-size:12px;font-weight:700;letter-spacing:4px;color:rgba(255,255,255,.3);margin-top:10px}
+.title-line{width:180px;height:2px;margin:14px auto 0;background:linear-gradient(90deg,transparent,rgba(255,215,0,.5),transparent)}
+.settings-toggle{display:flex;align-items:center;gap:6px;padding:10px 20px;background:rgba(255,255,255,.05);border-radius:20px;border:1px solid rgba(255,255,255,.1);cursor:pointer;font-size:14px;color:rgba(255,255,255,.5)}
+.settings-toggle .arrow{transition:transform .3s;font-size:12px}
+.settings-toggle.open .arrow{transform:rotate(90deg)}
+.settings-panel{max-height:0;overflow:hidden;transition:max-height .3s ease;width:100%}
+.settings-panel.show{max-height:250px}
+.settings-inner{padding:16px;background:rgba(255,255,255,.03);border-radius:14px;border:1px solid rgba(255,255,255,.08)}
+.team-input-group{display:flex;align-items:center;gap:10px}
+.team-badge{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0}
+.team-badge.a{background:var(--red)}.team-badge.b{background:var(--blue)}
+.team-input{flex:1;padding:10px 14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#fff;font-size:15px;outline:none}
+.team-input::placeholder{color:rgba(255,255,255,.25)}
+.vs-divider{display:flex;align-items:center;gap:10px;margin:12px 0}
+.vs-divider::before,.vs-divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.1)}
+.vs-text{font-size:14px;font-weight:900;font-style:italic;color:rgba(255,255,255,.3)}
+.hint-text{font-size:12px;color:rgba(255,255,255,.3);text-align:center;margin-top:8px}
+
+/* ===== UPLOAD PAGE ===== */
+#upload .header{text-align:center;width:100%;padding:12px 0}
+.count-display{font-size:14px;color:rgba(255,255,255,.4)}
+.count-display .num{font-size:28px;font-weight:700;color:var(--gold)}
+.progress-bar{width:100%;height:5px;background:rgba(255,255,255,.1);border-radius:3px;margin:8px 0;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--purple1),var(--purple2));border-radius:3px;transition:width .3s}
+.header-hint{font-size:12px;color:rgba(255,255,255,.35)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;padding:8px 0;flex:1;align-content:start}
+.grid-item{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden}
+.grid-item img{width:100%;height:100%;object-fit:cover;display:block}
+.grid-item .del{position:absolute;top:-2px;right:-2px;width:24px;height:24px;background:rgba(255,0,0,.75);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;z-index:2}
+.grid-item .idx{position:absolute;bottom:3px;right:3px;background:rgba(0,0,0,.6);font-size:10px;padding:1px 6px;border-radius:4px;color:rgba(255,255,255,.7)}
+.add-btn{border:1.5px dashed rgba(102,126,234,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;background:rgba(255,255,255,.03)}
+.add-btn .plus{font-size:28px;color:var(--purple1);font-weight:300}
+.add-btn span{font-size:11px;color:rgba(255,255,255,.4)}
+.bottom-bar{position:sticky;bottom:0;width:calc(100% + 40px);margin:0 -20px;padding:12px 20px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,var(--bg) 25%);display:flex;gap:10px;z-index:5}
+.bottom-bar .btn{flex:1;text-align:center;padding:13px 0;font-size:14px}
+
+/* ===== DRAW PAGE ===== */
+#draw{padding-top:calc(env(safe-area-inset-top) + 12px);overflow:hidden}
+#draw .bg-glow{position:fixed;top:-150px;left:50%;transform:translateX(-50%);width:300px;height:300px;border-radius:50%;filter:blur(80px);opacity:.12;pointer-events:none;transition:background .5s}
+.top-bar{text-align:center;width:100%;z-index:2;position:relative}
+.team-indicator{display:inline-flex;align-items:baseline;gap:4px;padding:8px 24px;border-radius:20px;margin-bottom:10px;transition:all .3s}
+.team-indicator .name{font-size:18px;font-weight:900}
+.team-indicator .label{font-size:13px;color:rgba(255,255,255,.6)}
+.team-A .team-indicator{background:linear-gradient(135deg,rgba(255,71,87,.3),rgba(255,71,87,.1));border:1px solid rgba(255,71,87,.4)}
+.team-B .team-indicator{background:linear-gradient(135deg,rgba(55,66,250,.3),rgba(55,66,250,.1));border:1px solid rgba(55,66,250,.4)}
+.stats-row{display:flex;justify-content:center;gap:16px;align-items:center}
+.stat-item{text-align:center}
+.stat-label{font-size:11px;color:rgba(255,255,255,.4);display:block}
+.stat-value{font-size:20px;font-weight:700}
+.stat-divider{color:rgba(255,255,255,.15)}
+
+/* Draw area */
+.draw-area{flex:1;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;width:100%;min-height:300px}
+.deck-stack{position:relative;width:180px;height:250px;cursor:pointer}
+.deck-card{position:absolute;inset:0;border-radius:10px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,.5)}
+.deck-card:nth-child(1){transform:translateY(0) translateX(0);z-index:4}
+.deck-card:nth-child(2){transform:translateY(-4px) translateX(2px);z-index:3}
+.deck-card:nth-child(3){transform:translateY(-8px) translateX(4px);z-index:2}
+.deck-card:nth-child(4){transform:translateY(-12px) translateX(6px);z-index:1}
+.card-back{width:100%;height:100%;background:linear-gradient(135deg,var(--card-bg),var(--card-bg2),var(--card-bg));display:flex;align-items:center;justify-content:center;position:relative}
+.cb-border{position:absolute;inset:10px;border:1.5px solid rgba(255,215,0,.3);border-radius:6px}
+.cb-diamond{position:absolute;width:60px;height:60px;border:1.5px solid rgba(255,215,0,.2);transform:rotate(45deg)}
+.cb-text{font-size:40px;font-weight:900;color:rgba(255,215,0,.4);z-index:1}
+.draw-hint{position:absolute;bottom:-32px;left:50%;transform:translateX(-50%);font-size:14px;color:rgba(255,215,0,.6);animation:pulse 2s ease-in-out infinite;white-space:nowrap}
+@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+
+/* Flip card */
+.flip-container{width:180px;height:250px;perspective:600px}
+.flip-card{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.4,0,.2,1)}
+.flip-container.flipped .flip-card{transform:rotateY(180deg)}
+.flip-front,.flip-back{position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;overflow:hidden;box-shadow:0 6px 25px rgba(0,0,0,.6)}
+.flip-front{transform:rotateY(180deg);background:var(--card-bg)}
+.flip-front img{width:100%;height:100%;object-fit:cover}
+.flip-back{transform:rotateY(0)}
+.card-shine{position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);pointer-events:none}
+.flip-container.flipped .card-shine{animation:cardShine .8s ease .4s forwards}
+@keyframes cardShine{0%{left:-100%}100%{left:200%}}
+
+/* Confirm button */
+.confirm-wrap{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);opacity:0;pointer-events:none;transition:all .3s}
+.confirm-wrap.show{opacity:1;pointer-events:auto;animation:confirmPop .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes confirmPop{0%{transform:translateX(-50%) scale(.5);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+
+/* Team switch overlay */
+.team-switch{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:100;pointer-events:none;opacity:0;transition:opacity .3s;background:rgba(0,0,0,.7)}
+.team-switch.show{opacity:1;pointer-events:auto}
+.switch-content{text-align:center;animation:switchBounce .5s cubic-bezier(.34,1.56,.64,1)}
+.switch-arrow{font-size:24px;color:var(--gold);display:block;animation:arrowPulse .8s ease-in-out infinite}
+@keyframes arrowPulse{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.3);opacity:1}}
+.switch-name{font-size:36px;font-weight:900;text-shadow:0 0 20px rgba(255,215,0,.5);display:block;margin:6px 0}
+.switch-hint{font-size:16px;color:rgba(255,255,255,.6);display:block}
+@keyframes switchBounce{0%{transform:scale(.5);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* Empty deck */
+.empty-text{font-size:16px;color:rgba(255,255,255,.4)}
+
+/* Bottom my-cards */
+.my-cards-section{width:100%;z-index:2;position:relative;margin-top:auto;padding-top:12px}
+.my-cards-toggle{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;background:rgba(255,255,255,.05);border-radius:10px 10px 0 0;border:1px solid rgba(255,255,255,.1);border-bottom:none;cursor:pointer}
+.my-cards-toggle span{font-size:13px;color:rgba(255,255,255,.6)}
+.my-cards-toggle .arr{font-size:12px;color:rgba(255,255,255,.4);transition:transform .3s;display:inline-block}
+.my-cards-toggle.open .arr{transform:rotate(180deg)}
+.my-cards-panel{max-height:0;overflow:hidden;transition:max-height .3s;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-top:none;border-radius:0 0 10px 10px}
+.my-cards-panel.show{max-height:110px}
+.cards-scroll{display:flex;gap:6px;padding:8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cards-scroll::-webkit-scrollbar{display:none}
+.mini-card{width:60px;height:80px;border-radius:4px;overflow:hidden;flex-shrink:0;border:1px solid rgba(255,215,0,.3)}
+.mini-card img{width:100%;height:100%;object-fit:cover}
+.empty-hint{font-size:12px;color:rgba(255,255,255,.3);padding:25px 16px;white-space:nowrap}
+
+/* ===== RESULT PAGE ===== */
+#result{padding-bottom:100px}
+.result-header{text-align:center;padding:16px 0}
+.result-title{font-size:28px;font-weight:900;background:linear-gradient(180deg,var(--gold),#ff8800);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.summary-text{font-size:13px;color:rgba(255,255,255,.4);margin-top:4px;display:block}
+.score-panel{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:16px}
+.score-team{flex:1;text-align:center;padding:12px 8px;background:rgba(255,255,255,.05);border-radius:14px;border:1px solid rgba(255,255,255,.1);cursor:pointer;transition:all .3s}
+.score-team.active{background:rgba(255,255,255,.1);border-color:rgba(255,215,0,.4);box-shadow:0 0 12px rgba(255,215,0,.1)}
+.score-badge{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-bottom:4px}
+.score-badge.a{background:linear-gradient(135deg,var(--red),#ff6b81)}.score-badge.b{background:linear-gradient(135deg,var(--blue),#5f6cff)}
+.score-name{display:block;font-size:14px;font-weight:700;color:#ddd}
+.score-count{font-size:26px;font-weight:900;display:block;margin-top:2px}
+.score-vs{font-size:16px;font-weight:900;font-style:italic;color:rgba(255,255,255,.3)}
+.section-title{display:flex;align-items:center;gap:6px;font-size:14px;color:rgba(255,255,255,.7);margin-bottom:10px}
+.title-dot{width:8px;height:8px;border-radius:50%}
+.cards-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.result-card{position:relative;aspect-ratio:3/4;border-radius:6px;overflow:hidden;opacity:0;transform:scale(.8) translateY(10px);animation:cardFadeIn .4s ease forwards}
+.result-card img{width:100%;height:100%;object-fit:cover}
+.result-card .border{position:absolute;inset:0;border:1px solid rgba(255,215,0,.2);border-radius:6px;pointer-events:none}
+.result-card .idx{position:absolute;bottom:2px;right:2px;background:rgba(0,0,0,.6);color:rgba(255,255,255,.7);font-size:9px;padding:1px 5px;border-radius:3px}
+@keyframes cardFadeIn{to{opacity:1;transform:scale(1) translateY(0)}}
+.no-cards{grid-column:1/-1;text-align:center;padding:40px 0;font-size:14px;color:rgba(255,255,255,.3)}
+.action-bar{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;padding:12px 20px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,var(--bg) 25%);z-index:10}
+.action-bar .btn{flex:1;text-align:center;padding:12px 0;font-size:13px}
+
+/* Shuffle overlay */
+.shuffle-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.shuffle-cards{position:relative;width:80px;height:84px}
+.shuffle-cards div{position:absolute;width:60px;height:84px;background:var(--card-bg);border-radius:8px;border:1px solid rgba(255,215,0,.3);top:0}
+.shuffle-cards div:nth-child(1){animation:sc1 .4s ease-in-out infinite alternate}
+.shuffle-cards div:nth-child(2){animation:sc2 .4s ease-in-out infinite alternate;animation-delay:.1s}
+.shuffle-cards div:nth-child(3){animation:sc3 .4s ease-in-out infinite alternate;animation-delay:.2s}
+@keyframes sc1{0%{transform:translateX(0) rotate(0)}100%{transform:translateX(-20px) rotate(-10deg)}}
+@keyframes sc2{0%{transform:translateX(0) rotate(0)}100%{transform:translateX(0) rotate(0)}}
+@keyframes sc3{0%{transform:translateX(0) rotate(0)}100%{transform:translateX(20px) rotate(10deg)}}
+.shuffle-text{font-size:18px;font-weight:700;color:var(--gold)}
+
+/* Image preview */
+.preview-overlay{position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:300;display:flex;align-items:center;justify-content:center}
+.preview-overlay img{max-width:100%;max-height:100%;object-fit:contain}
+.preview-close{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:16px;font-size:28px;color:rgba(255,255,255,.6);cursor:pointer;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.1)}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:250;display:flex;align-items:center;justify-content:center}
+.modal{background:#1e1e3a;border-radius:16px;padding:24px;width:280px;text-align:center}
+.modal h3{font-size:17px;margin-bottom:8px}
+.modal p{font-size:14px;color:rgba(255,255,255,.5);margin-bottom:20px}
+.modal-actions{display:flex;gap:10px}
+.modal-actions .btn{flex:1;padding:10px 0;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- Particles (shared background) -->
+<div class="particles">
+  <div class="particle"></div><div class="particle"></div><div class="particle"></div>
+  <div class="particle"></div><div class="particle"></div><div class="particle"></div>
+</div>
+
+<!-- ===== HOME PAGE ===== -->
+<div id="home" class="page">
+  <div class="title-section" id="titleSection">
+    <div class="title-main">抽 卡 对 决</div>
+    <span class="title-sub">CARD DRAW BATTLE</span>
+    <div class="title-line"></div>
+  </div>
+
+  <div class="settings-toggle" id="settingsToggle" onclick="toggleSettings()">
+    <span>⚙</span> <span>阵营设置</span> <span class="arrow">›</span>
+  </div>
+
+  <div class="settings-panel" id="settingsPanel">
+    <div class="settings-inner">
+      <div class="team-input-group">
+        <div class="team-badge a">A</div>
+        <input class="team-input" id="inputA" placeholder="阵营A名称" maxlength="8" value="阵营A">
+      </div>
+      <div class="vs-divider"><span class="vs-text">VS</span></div>
+      <div class="team-input-group">
+        <div class="team-badge b">B</div>
+        <input class="team-input" id="inputB" placeholder="阵营B名称" maxlength="8" value="阵营B">
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:30px;width:100%">
+    <button class="btn btn-primary btn-full" onclick="startGame()">开始游戏</button>
+    <div class="hint-text">准备图片，开启对决！</div>
+  </div>
+</div>
+
+<!-- ===== UPLOAD PAGE ===== -->
+<div id="upload" class="page hidden">
+  <div class="header">
+    <div class="count-display"><span class="num" id="cardCount">0</span> / <span>200</span></div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="header-hint">选择图片作为卡牌内容</div>
+  </div>
+  <div class="grid" id="cardGrid"></div>
+  <div class="bottom-bar">
+    <button class="btn btn-danger" id="clearBtn" onclick="clearAll()" style="display:none">清空全部</button>
+    <button class="btn btn-primary" id="shuffleBtn" onclick="startShuffle()" disabled>开始洗牌 (0张)</button>
+  </div>
+  <input type="file" id="fileInput" accept="image/*" multiple style="display:none" onchange="handleFiles(event)">
+</div>
+
+<!-- ===== DRAW PAGE ===== -->
+<div id="draw" class="page hidden">
+  <div class="bg-glow" id="bgGlow"></div>
+  <div class="top-bar">
+    <div class="team-indicator" id="teamIndicator">
+      <span class="name" id="turnName"></span>
+      <span class="label">的回合</span>
+    </div>
+    <div class="stats-row">
+      <div class="stat-item"><span class="stat-label">剩余</span><span class="stat-value" id="remainStat" style="color:var(--gold)">0</span></div>
+      <span class="stat-divider">|</span>
+      <div class="stat-item"><span class="stat-label" id="statAName"></span><span class="stat-value" id="statACount" style="color:var(--red)">0</span></div>
+      <span class="stat-divider">|</span>
+      <div class="stat-item"><span class="stat-label" id="statBName"></span><span class="stat-value" id="statBCount" style="color:var(--blue)">0</span></div>
+    </div>
+  </div>
+  <div class="draw-area" id="drawArea"></div>
+  <div class="my-cards-section">
+    <div class="my-cards-toggle" id="myCardsToggle" onclick="toggleMyCards()">
+      <span id="myCardsLabel"></span>
+      <span class="arr">▲</span>
+    </div>
+    <div class="my-cards-panel" id="myCardsPanel">
+      <div class="cards-scroll" id="myCardsScroll"></div>
+    </div>
+  </div>
+  <div class="team-switch" id="teamSwitch">
+    <div class="switch-content">
+      <span class="switch-arrow">▶</span>
+      <span class="switch-name" id="switchName"></span>
+      <span class="switch-hint">的回合</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RESULT PAGE ===== -->
+<div id="result" class="page hidden">
+  <div class="result-header">
+    <div class="result-title">对决结束</div>
+    <span class="summary-text" id="resultSummary"></span>
+  </div>
+  <div class="score-panel" id="scorePanel"></div>
+  <div>
+    <div class="section-title" id="sectionTitle"></div>
+    <div class="cards-grid" id="resultGrid"></div>
+  </div>
+  <div class="action-bar">
+    <button class="btn btn-primary" onclick="playAgain()">再来一局</button>
+    <button class="btn btn-secondary" onclick="reUpload()">重新上传</button>
+    <button class="btn btn-ghost" onclick="backToHome()">返回首页</button>
+  </div>
+</div>
+
+<!-- Preview overlay -->
+<div id="previewOverlay" class="preview-overlay" style="display:none" onclick="closePreview()">
+  <img id="previewImg" src="">
+  <div class="preview-close">×</div>
+</div>
+
+<!-- Modal -->
+<div id="modalBg" class="modal-bg" style="display:none">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <p id="modalMsg"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" id="modalConfirm">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- Shuffle overlay -->
+<div id="shuffleOverlay" class="shuffle-overlay" style="display:none">
+  <div class="shuffle-cards"><div></div><div></div><div></div></div>
+  <div class="shuffle-text">洗牌中...</div>
+</div>
+
+<script>
+// ===== GAME STATE =====
+const G = {
+  cards: [],       // base64 data URLs
+  deck: [],
+  teamA: [],
+  teamB: [],
+  teamAName: '阵营A',
+  teamBName: '阵营B',
+  currentTeam: 'A',
+  activeTab: 'A'
+};
+
+const MAX_CARDS = 200;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ===== NAVIGATION =====
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => {
+    if (p.id === id) {
+      p.classList.remove('hidden');
+    } else {
+      p.classList.add('hidden');
+    }
+  });
+}
+
+// ===== HOME =====
+setTimeout(() => document.getElementById('titleSection').classList.add('show'), 100);
+
+function toggleSettings() {
+  const t = document.getElementById('settingsToggle');
+  const p = document.getElementById('settingsPanel');
+  t.classList.toggle('open');
+  p.classList.toggle('show');
+}
+
+function startGame() {
+  G.teamAName = document.getElementById('inputA').value || '阵营A';
+  G.teamBName = document.getElementById('inputB').value || '阵营B';
+  G.deck = []; G.teamA = []; G.teamB = []; G.currentTeam = 'A';
+  showPage('upload');
+  renderUpload();
+}
+
+// ===== UPLOAD =====
+function renderUpload() {
+  const grid = document.getElementById('cardGrid');
+  const count = G.cards.length;
+  document.getElementById('cardCount').textContent = count;
+  document.getElementById('progressFill').style.width = (count / MAX_CARDS * 100) + '%';
+  document.getElementById('clearBtn').style.display = count > 0 ? '' : 'none';
+  document.getElementById('shuffleBtn').disabled = count < 2;
+  document.getElementById('shuffleBtn').textContent = '开始洗牌 (' + count + '张)';
+
+  let html = '';
+  if (count < MAX_CARDS) {
+    html += '<div class="grid-item add-btn" onclick="document.getElementById(\'fileInput\').click()"><div class="plus">+</div><span>添加图片</span></div>';
+  }
+  G.cards.forEach((src, i) => {
+    html += '<div class="grid-item">' +
+      '<img src="' + src + '" onclick="openPreview(\'' + src.replace(/'/g, "\\'") + '\')">' +
+      '<div class="del" onclick="event.stopPropagation();deleteCard(' + i + ')">×</div>' +
+      '<div class="idx">' + (i + 1) + '</div></div>';
+  });
+  grid.innerHTML = html;
+}
+
+function handleFiles(e) {
+  const files = Array.from(e.target.files);
+  let loaded = 0;
+  const toLoad = Math.min(files.length, MAX_CARDS - G.cards.length);
+  if (toLoad <= 0) return;
+
+  files.slice(0, toLoad).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      G.cards.push(ev.target.result);
+      loaded++;
+      if (loaded >= toLoad) {
+        renderUpload();
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+  e.target.value = '';
+}
+
+function deleteCard(i) {
+  showModal('删除卡牌', '确定删除这张卡牌吗？', () => {
+    G.cards.splice(i, 1);
+    renderUpload();
+  });
+}
+
+function clearAll() {
+  showModal('清空所有', '确定清空所有已上传的卡牌吗？', () => {
+    G.cards = [];
+    renderUpload();
+  });
+}
+
+function startShuffle() {
+  if (G.cards.length < 2) return;
+  document.getElementById('shuffleOverlay').style.display = '';
+  setTimeout(() => {
+    G.deck = shuffle(G.cards);
+    G.teamA = []; G.teamB = []; G.currentTeam = 'A';
+    document.getElementById('shuffleOverlay').style.display = 'none';
+    showPage('draw');
+    initDraw();
+  }, 1500);
+}
+
+// ===== DRAW =====
+let drawState = { isFlipping: false, canDraw: true, waitingConfirm: false, currentCard: null, showMyCards: false };
+
+function initDraw() {
+  drawState = { isFlipping: false, canDraw: true, waitingConfirm: false, currentCard: null, showMyCards: false };
+  const dp = document.getElementById('draw');
+  dp.className = 'page team-' + G.currentTeam;
+  updateDrawUI();
+  renderDrawArea();
+  renderMyCards();
+}
+
+function updateDrawUI() {
+  const dp = document.getElementById('draw');
+  dp.className = 'page team-' + G.currentTeam;
+  const name = G.currentTeam === 'A' ? G.teamAName : G.teamBName;
+  document.getElementById('turnName').textContent = name;
+  document.getElementById('remainStat').textContent = G.deck.length;
+  document.getElementById('statAName').textContent = G.teamAName;
+  document.getElementById('statACount').textContent = G.teamA.length;
+  document.getElementById('statBName').textContent = G.teamBName;
+  document.getElementById('statBCount').textContent = G.teamB.length;
+  document.getElementById('bgGlow').style.background = G.currentTeam === 'A' ? 'var(--red)' : 'var(--blue)';
+
+  const curCards = G.currentTeam === 'A' ? G.teamA : G.teamB;
+  document.getElementById('myCardsLabel').textContent = name + '的卡组 (' + curCards.length + '张)';
+}
+
+function renderDrawArea() {
+  const area = document.getElementById('drawArea');
+  if (!drawState.isFlipping && G.deck.length > 0) {
+    area.innerHTML = '<div class="deck-stack" onclick="drawCard()">' +
+      '<div class="deck-card"><div class="card-back"><div class="cb-border"></div><div class="cb-diamond"></div><div class="cb-text">?</div></div></div>' +
+      '<div class="deck-card"><div class="card-back"><div class="cb-border"></div><div class="cb-diamond"></div><div class="cb-text">?</div></div></div>' +
+      '<div class="deck-card"><div class="card-back"><div class="cb-border"></div><div class="cb-diamond"></div><div class="cb-text">?</div></div></div>' +
+      '<div class="deck-card"><div class="card-back"><div class="cb-border"></div><div class="cb-diamond"></div><div class="cb-text">?</div></div></div>' +
+      '<div class="draw-hint">点击抽卡</div></div>';
+  } else if (drawState.isFlipping && drawState.currentCard) {
+    area.innerHTML = '<div class="flip-container" id="flipContainer">' +
+      '<div class="flip-card"><div class="flip-front"><img src="' + drawState.currentCard + '"><div class="card-shine"></div></div>' +
+      '<div class="flip-back"><div class="card-back"><div class="cb-border"></div><div class="cb-diamond"></div><div class="cb-text">?</div></div></div>' +
+      '</div></div>' +
+      '<div class="confirm-wrap" id="confirmWrap"><button class="btn btn-gold" onclick="confirmCard()">确认收卡</button></div>';
+  } else if (G.deck.length === 0) {
+    area.innerHTML = '<div class="empty-text">牌堆已空</div>';
+  }
+}
+
+function drawCard() {
+  if (!drawState.canDraw || drawState.isFlipping || G.deck.length === 0) return;
+  if (navigator.vibrate) navigator.vibrate(20);
+
+  drawState.currentCard = G.deck.pop();
+  drawState.isFlipping = true;
+  drawState.canDraw = false;
+  updateDrawUI();
+  renderDrawArea();
+
+  setTimeout(() => {
+    const fc = document.getElementById('flipContainer');
+    if (fc) fc.classList.add('flipped');
+  }, 50);
+
+  setTimeout(() => {
+    drawState.waitingConfirm = true;
+    const cw = document.getElementById('confirmWrap');
+    if (cw) cw.classList.add('show');
+  }, 700);
+}
+
+function confirmCard() {
+  if (!drawState.waitingConfirm) return;
+  if (navigator.vibrate) navigator.vibrate(10);
+  drawState.waitingConfirm = false;
+
+  if (G.currentTeam === 'A') G.teamA.push(drawState.currentCard);
+  else G.teamB.push(drawState.currentCard);
+
+  if (G.deck.length === 0) {
+    drawState.isFlipping = false;
+    drawState.currentCard = null;
+    updateDrawUI();
+    renderDrawArea();
+    setTimeout(() => { showPage('result'); initResult(); }, 800);
+    return;
+  }
+
+  G.currentTeam = G.currentTeam === 'A' ? 'B' : 'A';
+  drawState.isFlipping = false;
+  drawState.currentCard = null;
+  updateDrawUI();
+  renderDrawArea();
+  renderMyCards();
+
+  // Show team switch
+  document.getElementById('switchName').textContent = G.currentTeam === 'A' ? G.teamAName : G.teamBName;
+  document.getElementById('teamSwitch').classList.add('show');
+
+  setTimeout(() => {
+    document.getElementById('teamSwitch').classList.remove('show');
+    drawState.canDraw = true;
+  }, 1500);
+}
+
+function toggleMyCards() {
+  drawState.showMyCards = !drawState.showMyCards;
+  document.getElementById('myCardsToggle').classList.toggle('open', drawState.showMyCards);
+  document.getElementById('myCardsPanel').classList.toggle('show', drawState.showMyCards);
+}
+
+function renderMyCards() {
+  const cards = G.currentTeam === 'A' ? G.teamA : G.teamB;
+  const scroll = document.getElementById('myCardsScroll');
+  if (cards.length === 0) {
+    scroll.innerHTML = '<div class="empty-hint">还没有卡牌</div>';
+  } else {
+    scroll.innerHTML = cards.map(src =>
+      '<div class="mini-card"><img src="' + src + '" onclick="openPreview(\'' + src.replace(/'/g, "\\'") + '\')"></div>'
+    ).join('');
+  }
+}
+
+// ===== RESULT =====
+function initResult() {
+  G.activeTab = 'A';
+  document.getElementById('resultSummary').textContent = '共 ' + G.cards.length + ' 张卡牌';
+  renderScorePanel();
+  renderResultCards();
+}
+
+function renderScorePanel() {
+  const p = document.getElementById('scorePanel');
+  p.innerHTML =
+    '<div class="score-team ' + (G.activeTab === 'A' ? 'active' : '') + '" onclick="switchResultTab(\'A\')">' +
+    '<div class="score-badge a">A</div><span class="score-name">' + G.teamAName + '</span>' +
+    '<span class="score-count" style="color:var(--red)">' + G.teamA.length + '</span></div>' +
+    '<div class="score-vs">VS</div>' +
+    '<div class="score-team ' + (G.activeTab === 'B' ? 'active' : '') + '" onclick="switchResultTab(\'B\')">' +
+    '<div class="score-badge b">B</div><span class="score-name">' + G.teamBName + '</span>' +
+    '<span class="score-count" style="color:var(--blue)">' + G.teamB.length + '</span></div>';
+}
+
+function switchResultTab(tab) {
+  G.activeTab = tab;
+  renderScorePanel();
+  renderResultCards();
+}
+
+function renderResultCards() {
+  const cards = G.activeTab === 'A' ? G.teamA : G.teamB;
+  const name = G.activeTab === 'A' ? G.teamAName : G.teamBName;
+  const dotColor = G.activeTab === 'A' ? 'var(--red)' : 'var(--blue)';
+
+  document.getElementById('sectionTitle').innerHTML =
+    '<div class="title-dot" style="background:' + dotColor + '"></div><span>' + name + ' 的卡组</span>';
+
+  const grid = document.getElementById('resultGrid');
+  if (cards.length === 0) {
+    grid.innerHTML = '<div class="no-cards">没有卡牌</div>';
+    return;
+  }
+  grid.innerHTML = cards.map((src, i) =>
+    '<div class="result-card" style="animation-delay:' + (i * 50) + 'ms">' +
+    '<img src="' + src + '" onclick="openPreview(\'' + src.replace(/'/g, "\\'") + '\')">' +
+    '<div class="border"></div><div class="idx">' + (i + 1) + '</div></div>'
+  ).join('');
+}
+
+function playAgain() {
+  showModal('再来一局', '使用相同的图片重新洗牌？', () => {
+    G.deck = shuffle(G.cards);
+    G.teamA = []; G.teamB = []; G.currentTeam = 'A';
+    showPage('draw');
+    initDraw();
+  }, '重新洗牌');
+}
+
+function reUpload() {
+  showModal('重新上传', '将清空当前卡牌并重新选择图片', () => {
+    G.cards = []; G.deck = []; G.teamA = []; G.teamB = []; G.currentTeam = 'A';
+    showPage('upload');
+    renderUpload();
+  });
+}
+
+function backToHome() {
+  G.cards = []; G.deck = []; G.teamA = []; G.teamB = []; G.currentTeam = 'A';
+  showPage('home');
+  setTimeout(() => document.getElementById('titleSection').classList.add('show'), 100);
+}
+
+// ===== PREVIEW =====
+function openPreview(src) {
+  document.getElementById('previewImg').src = src;
+  document.getElementById('previewOverlay').style.display = '';
+}
+function closePreview() {
+  document.getElementById('previewOverlay').style.display = 'none';
+}
+
+// ===== MODAL =====
+let modalCallback = null;
+function showModal(title, msg, onConfirm, confirmText) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalMsg').textContent = msg;
+  document.getElementById('modalConfirm').textContent = confirmText || '确定';
+  document.getElementById('modalBg').style.display = '';
+  modalCallback = onConfirm;
+  document.getElementById('modalConfirm').onclick = () => { closeModal(); if (modalCallback) modalCallback(); };
+}
+function closeModal() {
+  document.getElementById('modalBg').style.display = 'none';
+  modalCallback = null;
+}
+
+// Register Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
